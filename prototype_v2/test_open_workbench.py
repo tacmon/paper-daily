@@ -8,6 +8,14 @@ import open_workbench as workbench
 
 
 class WorkbenchEntryTests(unittest.TestCase):
+    def test_unhealthy_occupied_port_does_not_spawn_duplicate_service(self):
+        with patch.object(workbench, 'ready', return_value=False), \
+                patch.object(workbench.socket, 'create_connection'), \
+                patch.object(workbench.subprocess, 'Popen') as popen:
+            with self.assertRaisesRegex(RuntimeError, '健康检查未通过'):
+                workbench.ensure()
+            popen.assert_not_called()
+
     def test_journal_entry_selects_current_paper(self):
         with patch.object(workbench,'ensure',return_value=workbench.URL):
             self.assertEqual(workbench.destination(journal='paper-a'),workbench.URL+'reading-log?paper=paper-a')

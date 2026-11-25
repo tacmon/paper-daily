@@ -11,6 +11,7 @@ import time
 import urllib.request
 from urllib.parse import urlencode
 import re
+import socket
 from server import PORT
 
 HERE=Path(__file__).resolve().parent
@@ -57,14 +58,23 @@ def ready():
 
 def ensure():
     if ready():return URL
+    log_path=HERE/'data/server.log'
+    try:
+        with socket.create_connection(('127.0.0.1',PORT),timeout=.5):
+            occupied=True
+    except OSError:
+        occupied=False
+    if occupied:
+        if ready():return URL  # Another launcher may have just finished starting.
+        raise RuntimeError(f'端口{PORT}已有服务，但工作台健康检查未通过；服务可能无响应或端口被占用。日志：{log_path}')
     (HERE/'data').mkdir(exist_ok=True)
-    with (HERE/'data/server.log').open('a') as log:
+    with log_path.open('a') as log:
         process=subprocess.Popen([sys.executable,str(HERE/'server.py')],stdin=subprocess.DEVNULL,stdout=log,stderr=log,start_new_session=True)
     for _ in range(30):
         if ready():return URL
-        if process.poll() is not None:raise RuntimeError('工作台未能启动；检查端口8766是否被其他程序使用')
+        if process.poll() is not None:raise RuntimeError(f'工作台启动进程退出（代码{process.returncode}）；请查看日志：{log_path}')
         time.sleep(.1)
-    raise RuntimeError('工作台启动未及时就绪')
+    raise RuntimeError(f'工作台启动未及时就绪；请查看日志：{log_path}')
 
 
 if __name__=='__main__':

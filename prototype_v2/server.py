@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Local workbench; explicit journal saves only. No hosted model calls."""
 import argparse
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
 from pathlib import Path
 import subprocess
 import sys
+import threading
 import urllib.parse
 import radar
 
@@ -15,6 +16,17 @@ sys.path.insert(0, str(HERE.parent))
 import reading_journal as journal
 PYTHON = HERE.parent / '.runtime/semantic-venv/bin/python'
 PORT = 8766
+SEARCH_LOCK = threading.Lock()
+
+
+class WorkbenchServer(ThreadingHTTPServer):
+    """An idle browser connection must not block health, navigation or saves."""
+    connection_timeout = 10
+
+    def get_request(self):
+        connection, address = super().get_request()
+        connection.settimeout(self.connection_timeout)
+        return connection, address
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -130,7 +142,13 @@ class Handler(BaseHTTPRequestHandler):
             python=str(PYTHON) if PYTHON.exists() else sys.executable
             command=[python,str(HERE/'semantic.py'),'query',query,'--mode',mode,'--scope',scope,'--limit','50',
                 '--source',str(data.get('source',''))[:160],'--topic',str(data.get('topic',''))[:80],'--coverage',coverage]
-            result=subprocess.run(command,capture_output=True,text=True,timeout=40)
+            # Network handlers are concurrent; local search/model work stays serial.
+            if not SEARCH_LOCK.acquire(blocking=False):
+                return self.respond(503,{'error':'已有检索正在运行，请稍后重试；仍可浏览工作台或记录总结。'})
+            try:
+                result=subprocess.run(command,capture_output=True,text=True,timeout=40)
+            finally:
+                SEARCH_LOCK.release()
             if result.returncode:raise RuntimeError('检索进程失败；请用页面的关键词筛选继续，或检查本地运行环境')
             return self.respond(200,json.loads(result.stdout))
         except (ValueError,TypeError,json.JSONDecodeError) as exc:
@@ -142,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--port',type=int,default=PORT)
     args=parser.parse_args()
-    server=HTTPServer(('127.0.0.1',args.port),Handler)
+    server=WorkbenchServer(('127.0.0.1',args.port),Handler)
     print(f'Paper Daily: http://127.0.0.1:{args.port}',flush=True)
     server.serve_forever()
 
