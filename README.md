@@ -121,3 +121,7 @@ python3 -m unittest discover -s prototype_v2 -p 'test_*.py'
 测试使用临时合成数据，不依赖维护者的个人论文库或联网下载。欢迎Fork、Issue和PR；见[贡献说明](CONTRIBUTING.md)。
 
 本项目从个人每日阅读实践中演进而来，使用AI协助开发。代码和图标采用[MIT许可证](LICENSE)。
+
+### 随手记录兴趣
+
+中控新增“我的兴趣点 · 随手记”：口语想法直接保存，查看独立的AI整理，选择参与选文、近期优先或仅保存。每日任务读取这些记录，与原阅读主线一起比较；也可主动交给Codex整理。详见 [兴趣点使用与接手说明](INTERESTS.md)。私人记录保存在被Git忽略的 `interests/`，请自行备份。

@@ -4,6 +4,8 @@ import json
 import socket
 import subprocess
 import threading
+import tempfile
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -77,6 +79,23 @@ class WorkbenchConcurrencyTests(unittest.TestCase):
                 release.set()
                 worker.join(3)
             self.assertEqual(completed[0][0], 200)
+
+    def test_interest_api_preserves_words_and_conflicts_on_stale_edits(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(server, 'HERE', Path(folder)/'prototype_v2'):
+            words = '<script>untrusted</script> 也许？'
+            status, body = self.request('/api/interests/create', {'original':words})
+            self.assertEqual(status,200)
+            item=json.loads(body)
+            self.assertEqual(item['original'],words)
+            self.assertIsNone(item['analysis'])
+            update={'id':item['id'],'revision':item['revision'],'changes':{'selection':'parked'}}
+            self.assertEqual(self.request('/api/interests/update',update)[0],200)
+            self.assertEqual(self.request('/api/interests/update',update)[0],409)
+            entries=json.loads(self.request('/api/interests')[1])['entries']
+            self.assertEqual(entries[0]['selection'],'parked')
+            self.assertEqual(entries[0]['original'],words)
+            self.assertEqual(self.request('/api/interests/create', {'original':'foreign'},
+                {'Origin':'https://example.com','Content-Type':'application/json'})[0],403)
 
     def test_foreign_origin_remains_rejected(self):
         self.assertEqual(self.request('/health', headers={'Origin': 'https://example.com'})[0], 403)

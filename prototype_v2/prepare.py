@@ -11,13 +11,36 @@ import radar
 from enrich import enrich
 import semantic as sem
 import harvest
+sys.path.insert(0, str(radar.LIBRARY))
+import interest_inbox
+
+
+def balanced_shortlist(selected, results, limit=12):
+    """Keep baseline query results visible alongside the new interest queries."""
+    ordered = {}
+    for rank in range(max((len(r['results']) for r in results), default=0)):
+        for result in results:
+            if rank < len(result['results']):
+                identity = result['results'][rank]['id']
+                if identity in selected: ordered[identity] = selected[identity]
+    for identity, paper in selected.items():
+        ordered.setdefault(identity, paper)
+    return list(ordered.values())[:limit]
 
 
 def run(offline=False):
     start=time.monotonic()
+    # Available even if network harvesting later fails. Raw notes are still useful.
+    base_queries=json.loads((radar.HERE/'research_queries.json').read_text())['queries']
+    try:
+        interest_context=interest_inbox.selection_context(base_queries,radar.LIBRARY)
+    except (ValueError,OSError,KeyError,TypeError) as exc:
+        interest_context={'queries':base_queries[:4],'interest_queries':[],
+                          'error':'兴趣点读取失败，请人工检查：'+str(exc)[:200]}
+    radar.dump(sem.DATA/'interest-context.json',interest_context)
     config=json.loads((radar.HERE/'sources.json').read_text())
     store=radar.Store(sem.DATA/'candidates.sqlite')
-    warnings=[]
+    warnings=[interest_context['error']] if interest_context.get('error') else []
     try:
         radar.import_archive(store,radar.LIBRARY)
         fetcher=radar.Fetcher(sem.DATA/'cache',config,offline=offline)
@@ -41,7 +64,7 @@ def run(offline=False):
             radar.dump(sem.DATA/'semantic-status.json',status)
         except Exception as exc:
             warnings.append('索引更新未完成：'+str(exc)[:200])
-        queries=json.loads((radar.HERE/'research_queries.json').read_text())['queries'][:4]
+        queries=interest_context['queries']
         results=[sem.search(index,q,rows,limit=5) for q in queries]
         # A separate exploration lane lets previously untagged titles become abstract-backed
         # candidates, without comparing their raw cosine scores to complete abstracts.
@@ -78,9 +101,10 @@ def run(offline=False):
             data=radar.snapshot(store,reports)
             radar.dump(radar.HERE/'candidates.json',data);radar.build_page(data,radar.HERE/'index.html')
         finally:store.close()
-        shortlist=list(selected.values())[:12]
+        shortlist=(balanced_shortlist(selected,results) if interest_context['interest_queries']
+                   else list(selected.values())[:12])
         payload={'at':radar.now(),'status':'candidate_shortlist_only','selected_paper':None,'requires_fulltext_review':True,
-            'queries':queries,'papers':shortlist,'source_errors':[r for r in reports if r['status']=='error'],
+            'queries':queries,'interest_queries':interest_context['interest_queries'],'papers':shortlist,'source_errors':[r for r in reports if r['status']=='error'],
             'source_fallbacks':[r for r in reports if r.get('fallback_used')],
             'source_pending':[r for r in reports if r['status']=='pending' or r.get('coverage')=='partial'],
             'title_exploration_ids':[p['id'] for result in exploration for p in result['results']],

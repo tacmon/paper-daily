@@ -34,7 +34,8 @@ def launch_browser(url):
     except subprocess.TimeoutExpired:pass  # A new browser stays running.
 
 
-def destination(scope='candidates',note=None,journal=None):
+def destination(scope='candidates',note=None,journal=None,interests=False):
+    if interests:return ensure()+'interests'
     if journal is not None:
         if journal and not re.fullmatch(r'[a-z0-9][a-z0-9._-]{0,119}',journal):raise ValueError('无效的论文编号。')
         return ensure()+'reading-log'+('?'+urlencode({'paper':journal}) if journal else '')
@@ -83,9 +84,10 @@ if __name__=='__main__':
     p.add_argument('--scope',choices=('candidates','archive','all','notes'),default='candidates')
     p.add_argument('--note',type=Path)
     p.add_argument('--journal',nargs='?',const='')
+    p.add_argument('--interests',action='store_true')
     args=p.parse_args()
     try:
-        url=destination(args.scope,args.note,args.journal)
+        url=destination(args.scope,args.note,args.journal,args.interests)
         if not args.ensure:launch_browser(url)
         print(url)
     except (OSError,RuntimeError,ValueError) as exc:

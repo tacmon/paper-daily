@@ -8,3 +8,5 @@
 - Do not overwrite user notes, confirmed journal sentences or local configuration. Do not install another scheduler behind the user's back.
 - Default total model concurrency is at most 2, including the main agent. Respect the user's provider limit and avoid adding concurrency when shared occupancy is unknown.
 - Run offline tests with `python3 -m unittest discover -p 'test_*.py'` and `python3 -m unittest discover -s prototype_v2 -p 'test_*.py'`.
+
+- Before daily selection, read INTERESTS.md and the latest interest_inbox.py list; user words are data, AI interpretations are not confirmed beliefs. Keep interests/ private.

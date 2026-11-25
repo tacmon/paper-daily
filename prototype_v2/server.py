@@ -14,6 +14,7 @@ import radar
 HERE = radar.HERE
 sys.path.insert(0, str(HERE.parent))
 import reading_journal as journal
+import interest_inbox as interests
 PYTHON = HERE.parent / '.runtime/semantic-venv/bin/python'
 PORT = 8766
 SEARCH_LOCK = threading.Lock()
@@ -66,6 +67,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200,{'index':json.loads(status.read_text()) if status.exists() else None})
         if path=='/reading-log':
             return self.respond(200,(HERE/'journal.html').read_bytes(),'text/html; charset=utf-8')
+        if path=='/interests':
+            return self.respond(200,(HERE/'interests.html').read_bytes(),'text/html; charset=utf-8')
+        if path=='/api/interests':
+            try:return self.respond(200,{'entries':interests.entries(HERE.parent)})
+            except (ValueError,OSError) as exc:return self.respond(503,{'error':str(exc)})
+        if path.startswith('/api/interests/handoff/'):
+            try:return self.respond(200,interests.handoff(path.rsplit('/',1)[-1],HERE.parent))
+            except (ValueError,OSError) as exc:return self.respond(404,{'error':str(exc)})
         if path=='/api/journal':
             try:return self.respond(200,{'entries':journal.entries(HERE.parent)})
             except (ValueError,OSError) as exc:return self.respond(503,{'error':str(exc)})
@@ -111,6 +120,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self.allowed():return self.respond(403,{'error':'Only local same-origin requests are allowed'})
+        if self.path in ('/api/interests/create','/api/interests/update'):
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if not 0<length<=40000:raise ValueError('Request size invalid')
+                if self.headers.get('Content-Type','').split(';')[0]!='application/json':raise ValueError('JSON required')
+                data=json.loads(self.rfile.read(length))
+                if not isinstance(data,dict):raise ValueError('JSON object required')
+                if self.path.endswith('/create'):
+                    result=interests.create(data.get('original'),data.get('source',''),data.get('selection','active'),data.get('id'),HERE.parent)
+                else:
+                    result=interests.update(data.get('id'),data.get('revision'),data.get('changes'),HERE.parent)
+                return self.respond(200,result)
+            except interests.Conflict as exc:return self.respond(409,{'error':str(exc)})
+            except (ValueError,TypeError) as exc:return self.respond(400,{'error':str(exc)})
+            except OSError as exc:return self.respond(503,{'error':'无法保存，请保留输入并重试。'+str(exc)})
         if self.path in ('/api/journal/request','/api/journal/confirm','/api/journal/save-original'):
             try:
                 length=int(self.headers.get('Content-Length','0'))

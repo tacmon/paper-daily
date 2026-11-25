@@ -8,6 +8,10 @@ import open_workbench as workbench
 
 
 class WorkbenchEntryTests(unittest.TestCase):
+    def test_interest_entry_is_independent_of_current_paper(self):
+        with patch.object(workbench, 'ensure', return_value=workbench.URL):
+            self.assertEqual(workbench.destination(interests=True),workbench.URL+'interests')
+
     def test_unhealthy_occupied_port_does_not_spawn_duplicate_service(self):
         with patch.object(workbench, 'ready', return_value=False), \
                 patch.object(workbench.socket, 'create_connection'), \

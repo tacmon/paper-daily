@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('paper_notify', ROOT/'scripts/paper_notify.py')
@@ -43,6 +44,14 @@ class Notifications(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_interest_button_uses_shared_entry_without_acknowledging(self):
+        item=notify.pending_papers(self.root)[0]
+        with patch.object(notify.subprocess, 'run') as run:
+            run.return_value.returncode=0
+            notify.open_research_action(item,'interests')
+            self.assertEqual(run.call_args.args[0][-1],'--interests')
+        self.assertFalse(item['state_path'].exists())
 
     def test_ready_metadata_suffices_without_day_status(self):
         self.assertEqual(len(notify.pending_papers(self.root)), 1)

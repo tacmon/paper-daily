@@ -123,6 +123,8 @@ def open_research_action(item, kind):
         command += ['--scope', 'notes']
     elif kind == 'journal':
         command += ['--journal', item['data']['id']]
+    elif kind == 'interests':
+        command += ['--interests']
     elif kind != 'workbench':
         raise ValueError('未知的阅读入口。')
     result = subprocess.run(command, capture_output=True, text=True, timeout=20)
@@ -286,11 +288,13 @@ def run_gui(args):
                 self.research_buttons.append(button)
                 research.pack_start(button, True, True, 0)
             outer.pack_start(research, False, False, 0)
-            journal = Gtk.Button(label='写一句总结 · 可直接保存')
-            journal.get_style_context().add_class('secondary'); journal.set_margin_top(10)
-            journal.connect('clicked', lambda *_: self.open_research('journal'))
-            self.research_buttons.append(journal)
-            outer.pack_start(journal, False, False, 0)
+            personal = Gtk.Box(spacing=12); personal.set_margin_top(10)
+            for text, kind in [('写一句总结 · 可直接保存', 'journal'), ('我的兴趣点 · 随手记', 'interests')]:
+                button = Gtk.Button(label=text); button.get_style_context().add_class('secondary')
+                button.connect('clicked', lambda _button, action=kind: self.open_research(action))
+                self.research_buttons.append(button)
+                personal.pack_start(button, True, True, 0)
+            outer.pack_start(personal, False, False, 0)
             self.error = self.label('', 'error', wrap=True); self.error.set_margin_top(8)
             outer.pack_start(self.error, False, False, 0)
             foot = Gtk.Box(); foot.set_margin_top(10)
