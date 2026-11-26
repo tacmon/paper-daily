@@ -77,7 +77,11 @@ async def main():
         # The filter path is relative and authored by us; avoid shell interpolation.
         sub=p/'subtitles.srt'
         vf="drawbox=x=0:y=630:w=iw:h=90:color=black@0.82:t=fill,subtitles=filename='"+str(sub).replace("'","\\'")+"':force_style='Fontname=Noto Sans CJK SC,Fontsize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=1,Shadow=0,Alignment=2,MarginV=22'"
-        run(['-y','-i',str(plain),'-vf',vf,'-c:v','libx264','-preset','veryfast','-crf','22','-c:a','copy','-movflags','+faststart',str(p/'video.mp4')])
+        raw_video=work/'with-subtitles.mp4'
+        run(['-y','-i',str(plain),'-vf',vf,'-c:v','libx264','-preset','veryfast','-crf','22','-c:a','copy','-movflags','+faststart',str(raw_video)])
+        save(status,{'phase':'audio_mastering','updated_at':stamp()})
+        from normalize_video_audio import finish_render
+        finish_render(ffmpeg,raw_video,p/'video.mp4')
         verification=run(['-i',str(p/'video.mp4'),'-map','0:a:0','-af','volumedetect','-f','null','-'])
         (work/'audio-check.txt').write_text(verification.stderr)
         # Full decode; failures are raised, rather than silently marking ready.
