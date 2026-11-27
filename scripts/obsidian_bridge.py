@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -86,9 +87,15 @@ def open_note(item, root=ROOT):
     if not shutil.which('obsidian'):
         raise RuntimeError('找不到Obsidian；浏览器阅读入口仍可使用。')
     # The URI protocol works without CLI being enabled. No shell or model calls.
-    result = subprocess.run(['xdg-open', uri], capture_output=True, text=True, timeout=15)
-    if result.returncode:
-        raise RuntimeError(result.stderr.strip()[:240] or 'Obsidian URI未能启动。')
+    # xdg-open may exec a fresh Obsidian that inherits our stdio. Pipes would be
+    # closed once we return, and Obsidian's later console writes then crash its
+    # main process with EPIPE, so give it /dev/null and a file instead.
+    with tempfile.TemporaryFile(mode='w+') as err:
+        code = subprocess.run(['xdg-open', uri], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=err, timeout=15, start_new_session=True).returncode
+        if code:
+            err.seek(0)
+            raise RuntimeError(err.read().strip()[:240] or 'Obsidian URI未能启动。')
     return {'requested_uri': uri, 'note': item['data']['artifacts']['notes']}
 
 
