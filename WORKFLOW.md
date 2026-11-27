@@ -30,3 +30,5 @@
 ## 持续收集用户兴趣
 
 选文前读取 [INTERESTS.md](INTERESTS.md) 及 `python3 interest_inbox.py list`，保留原话、整理新增兴趣并将非“仅保存”条目与旧主线共同比较。`prepare.py` 会在4条查询预算内纳入至多2条兴趣查询并记录来源；最终仍需全文判断。每期解释是否回应了某条兴趣及其理由，不把AI整理当作用户已确认观点。
+
+可选 Claude Code 宿主的工具适配、三段式交接及调度示例见 [宿主说明](docs/claude-code.md)，质量与归档要求仍以本工作流为准。

@@ -81,7 +81,7 @@ async def main():
         run(['-y','-i',str(plain),'-vf',vf,'-c:v','libx264','-preset','veryfast','-crf','22','-c:a','copy','-movflags','+faststart',str(raw_video)])
         save(status,{'phase':'audio_mastering','updated_at':stamp()})
         from normalize_video_audio import finish_render
-        finish_render(ffmpeg,raw_video,p/'video.mp4')
+        finish_render(ffmpeg,raw_video,p/'video.mp4',target_i=-14,target_tp=-1.5,target_lra=7)
         verification=run(['-i',str(p/'video.mp4'),'-map','0:a:0','-af','volumedetect','-f','null','-'])
         (work/'audio-check.txt').write_text(verification.stderr)
         # Full decode; failures are raised, rather than silently marking ready.

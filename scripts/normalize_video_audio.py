@@ -52,7 +52,7 @@ def stats_from_log(log):
     raise ValueError('FFmpeg did not return loudness measurements')
 
 
-def measure(ffmpeg, path, target_i=-16, target_tp=-2, target_lra=7):
+def measure(ffmpeg, path, target_i=-14, target_tp=-1.5, target_lra=7):
     result = run(ffmpeg, ['-i', str(path), '-map', '0:a:0', '-vn', '-sn', '-dn',
         '-af', f'loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}:dual_mono=false:print_format=json',
         '-f', 'null', '-'])
@@ -72,7 +72,7 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def normalize_video(ffmpeg, source, output, target_i=-16, target_tp=-2, target_lra=7):
+def normalize_video(ffmpeg, source, output, target_i=-14, target_tp=-1.5, target_lra=7):
     source, output = Path(source).resolve(), Path(output).resolve()
     if not source.is_file() or source == output:
         raise ValueError('Need an existing input and a distinct output')
@@ -106,7 +106,7 @@ def normalize_video(ffmpeg, source, output, target_i=-16, target_tp=-2, target_l
         data = {'schema_version': 1, 'checked_at': datetime.now(timezone.utc).isoformat(),
             'source': str(source), 'output': str(output), 'source_sha256': sha256(source),
             'output_sha256': sha256(temp), 'target_i_lufs': target_i,
-            'target_true_peak_dbtp': target_tp, 'target_lra_lu': target_lra,
+            'target_true_peak_dbtp': target_tp, 'encoded_peak_ceiling_dbtp': target_tp+.5, 'target_lra_lu': target_lra,
             'dual_mono': False, 'before': before, 'after': after,
             'processing': stats_from_log(encoded.stderr)['normalization_type'],
             'loudness_passed': passed, 'video_payload_unchanged': True,
@@ -123,12 +123,12 @@ def normalize_video(ffmpeg, source, output, target_i=-16, target_tp=-2, target_l
     return data
 
 
-def finish_render(ffmpeg, raw_video, destination):
+def finish_render(ffmpeg, raw_video, destination, target_i=-14, target_tp=-1.5, target_lra=7):
     """For renderers that own destination: publish only a verified audio master."""
     destination = Path(destination)
     with tempfile.TemporaryDirectory(prefix='.audio-master-', dir=destination.parent) as temp:
         mastered = Path(temp)/'video.mp4'
-        result = normalize_video(ffmpeg, raw_video, mastered)
+        result = normalize_video(ffmpeg, raw_video, mastered, target_i, target_tp, target_lra)
         result['output'] = str(destination.resolve())
         result['source_is_renderer_intermediate'] = True
         for kind in ('before', 'encode', 'after'):

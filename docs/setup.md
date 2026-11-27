@@ -26,7 +26,7 @@
 1. **AI助手任务**：在支持定时任务的宿主里选择本项目、设置每天06:00及正确时区，把本地`pipeline_prompt.md`作为任务依据。先手动跑通；不要把本仓库配置文件当作已经启用日程。
 2. **本地提醒器**：登录桌面后观察`days/`和`papers/`，看到经过验收的完整报告才弹窗。它不启动AI，不补跑错过的生成任务。 配置[未就绪提醒](../NOTIFICATIONS.md)后，也可在约定交付时间之后提示当天尚无完整汇报。
 
-使用Codex时，以宿主当前支持的[官方定时任务说明](https://learn.chatgpt.com/docs/automations?surface=app)为准；运行权限、机器状态及项目路径要在实际环境中核验。本项目不修改宿主数据库、不附带后台LLM runner，也不承诺离线关机时生成报告。
+使用Codex时，以宿主当前支持的[官方定时任务说明](https://learn.chatgpt.com/docs/automations?surface=app)为准；运行权限、机器状态及项目路径要在实际环境中核验。本项目不修改宿主数据库，也不承诺离线关机时生成报告。可选 Claude Code 入口仅在使用者主动配置运行时调用模型，见 [宿主说明](claude-code.md)。
 
 配置或调整日程后，核对宿主显示的**实际下一次执行时间**及其时区，并检查首次运行结果。任务名称含“06:00”或配置含时区字段，不足以证明会按该时间启动。
 
@@ -50,3 +50,17 @@
 ## 备份与迁移
 
 Git忽略个人资料和媒体，因此仅推送Fork不能备份论文库。迁移时另行备份`papers/`、`days/`、`reading_log.md`、个人配置、反馈与笔记。运行缓存可以重建；模型权重按需要重新下载。移动项目后重新安装桌面入口，并更新宿主任务的项目路径。
+
+## 可选动画、公式与音频依赖
+
+核心归档及离线 CI 不需要媒体工具；缺依赖的新媒体测试用 `unittest.skipUnless` 跳过。要真正运行全部媒体测试，需安装并核对以下环境：
+
+- Python 3.10+；Pillow（支持 `Image.Resampling`）、NumPy、CairoSVG、cairocffi/cffi，以及系统 Cairo 库。
+- Noto Sans CJK 字体，渲染器默认路径为 `/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc`；其他系统须调整渲染器字体路径。
+- TeX Live（含 `latex`、AMS 数学包、Computer Modern、`dvisvgm`；测试环境同时检查 `xelatex`）。实际公式管线为 latex → DVI → SVG，禁用 shell escape。
+- FFmpeg（含 loudnorm、libx264、AAC），或 Python `imageio-ffmpeg`；动画编码使用后者定位可执行文件。音频测试可通过 `PAPER_DAILY_TEST_FFMPEG` 指定路径。
+- 配音可选 `edge-tts`，需要联网并发送讲稿；现有讲稿合成流程另见集成说明。
+
+可在隔离 Python 环境安装 `pillow numpy cairosvg cairocffi cffi imageio-ffmpeg`，或将依赖放入被忽略的 `.runtime` 并使用 `PYTHONPATH=.runtime`。系统工具和字体须另行安装，不自动下载。运行 README 的两组测试可查看实际跳过数量；全依赖环境应确认动画、版式、公式与音频测试真正执行。
+
+制作规范见 [动画指南](../ANIMATION_GUIDE.md) 与 [音频指南](../AUDIO_GUIDE.md)。可选 Claude Code 三段式宿主与手动定时器配置见 [Claude Code](claude-code.md)。

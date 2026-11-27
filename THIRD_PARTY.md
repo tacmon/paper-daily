@@ -9,3 +9,7 @@
 - 公开来源元数据、摘要、图片、PDF仍受来源许可约束。本项目MIT许可证不授予再分发他人论文或图片的权利。
 
 公共目录和接口会变化；失败时应明确降级或等待，而不是绕过访问限制。
+
+- 可选动画使用 Pillow（HPND）、CairoSVG（LGPL-3.0）、cairocffi（BSD-3-Clause）、cffi（MIT）及系统 Cairo（LGPL/MPL）；NumPy 使用 BSD-3-Clause。请以所安装版本的许可证为准。
+- 公式渲染使用 TeX Live 中的 LaTeX/AMS/Computer Modern 与 dvisvgm（GPL-3.0-or-later）；TeX Live 各组件许可证不同。Noto CJK 字体使用 SIL OFL 1.1。本仓库不打包这些运行时或字体。
+- Claude Code、可选 Codex CLI/Claude Code 插件与 Node.js 由各自项目提供；宿主集成使用者自行安装、授权并遵守其许可与服务条款。

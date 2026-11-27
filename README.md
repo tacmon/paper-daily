@@ -101,13 +101,14 @@ timeout 300 .runtime/semantic-venv/bin/python prototype_v2/prepare.py
 | [WORKFLOW.md](WORKFLOW.md) | AI如何完成一篇可核验的精读 |
 | [安装与日常使用](docs/setup.md) | 定时任务、提醒、配置与备份 |
 | [集成说明](docs/integrations.md) | Obsidian、Zotero、PPT与TTS |
+| [Claude Code 可选宿主](docs/claude-code.md) | 三段式执行、工具适配与定时器示例 |
 | [归档格式](docs/archive.md) | metadata、ready状态、作者与引用链接 |
 | `prototype_v2/` | 来源采集、工作台、语义检索 |
 | `scripts/` | 中控、安装器、笔记与制作辅助 |
 
 ## 隐私与限制
 
-数据默认留在本机：论文库、个人偏好、反馈、每日一句、浏览器配置和缓存均不进入Git。公开来源采集会发送检索词；可选Edge TTS会把讲稿发送到其语音服务；AI助手的数据处理取决于你选择的服务。本项目不保存LLM密钥、不后台调用LLM，也不保证论文覆盖完整或报告事实自动正确。请保留原文定位并审阅关键结论。
+数据默认留在本机：论文库、个人偏好、反馈、每日一句、浏览器配置和缓存均不进入Git。公开来源采集会发送检索词；可选Edge TTS会把讲稿发送到其语音服务；AI助手的数据处理取决于你选择的服务。本项目不保存LLM密钥；默认不调用LLM，可选宿主脚本仅在使用者主动配置运行时调用，也不保证论文覆盖完整或报告事实自动正确。请保留原文定位并审阅关键结论。
 
 模型、第三方服务与论文的许可不由本项目的MIT许可证替代；详见[第三方说明](THIRD_PARTY.md)。
 
