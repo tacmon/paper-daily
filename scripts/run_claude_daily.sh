@@ -3,10 +3,12 @@
 #
 #   run_claude_daily.sh <library-root> <run-id> [run-brief.md]
 #
-#   Stage 0 (Codex, optional)  qa/<run>/codex-queue/00-*.md     e.g. source patrol, prepare.py
+#   Stage 0 (script, no model) scripts/stage0_patrol.sh          prepare.py + workbench -> codex-reports/00-patrol.md
+#                                                                (SKIP_STAGE0=1 skips it, e.g. for a redo of an old paper)
 #   Stage A (Claude, fresh)    claude_prompts/stage_a.md         rules, reading, notes, scripts, specs,
 #                                                                writes qa/<run>/codex-queue/1x-*.md + handoff.md
-#   Stage B (Codex, no Claude) every queued brief, in order      media, deck, HTML, review pack
+#   Stage B (Codex, no Claude) queued briefs 10-79, in order     media, deck, HTML/archive;
+#                                                                then make_review_pack.py (script) from review_times.json
 #   Stage C (Claude, fresh)    claude_prompts/stage_c.md         review pack -> fix briefs -> verification
 #
 # Claude is never online while Codex runs a stage-B task, and stage C starts with a small
@@ -68,10 +70,23 @@ codex_queue() {  # <stage-name> <glob>: run queued briefs one at a time, never i
 }
 
 event run start "\"root\":\"$ROOT\",\"run\":\"$RUN\""
-codex_queue stage0 '00-*.md' || exit 5
+if [ -n "${SKIP_STAGE0:-}" ]; then
+  event stage0 skipped
+else
+  event stage0 start
+  scripts/stage0_patrol.sh "$RUN_DIR" >> "$LOG_DIR/stage0.log" 2>&1
+  event stage0 end "\"exit\":$?"
+fi
 claude_stage a claude_prompts/stage_a.md || { event run abort "\"reason\":\"stage a failed\""; exit 3; }
 [ -f "$RUN_DIR/handoff.md" ] || { event run abort "\"reason\":\"stage a wrote no handoff.md\""; exit 4; }
-codex_queue stageB '[1-8][0-9]-*.md' || exit 6
+codex_queue stageB '[1-7][0-9]-*.md' || exit 6
+event review-pack start
+if [ -f "$RUN_DIR/review_times.json" ]; then
+  PYTHONPATH="$ROOT/.runtime" python3 scripts/make_review_pack.py "$RUN_DIR" >> "$LOG_DIR/review-pack.log" 2>&1
+  event review-pack end "\"exit\":$?"
+else
+  event review-pack skipped "\"reason\":\"no review_times.json\""
+fi
 claude_stage c claude_prompts/stage_c.md
 CODE=$?
 event run end "\"exit\":$CODE"

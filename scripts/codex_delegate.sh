@@ -9,6 +9,12 @@ set -u
 COMPANION="${CODEX_COMPANION:-$(ls -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/openai-codex/codex/*/scripts/codex-companion.mjs 2>/dev/null | sort -V | tail -1)}"
 [ -n "$COMPANION" ] || { echo "codex-companion.mjs not found" >&2; exit 3; }
 WAIT_MS=${CODEX_WAIT_MS:-540000}
+# Optional per-library defaults (claude_prompts/codex.env, git-ignored): CODEX_MODEL=..., CODEX_EFFORT=...
+DEFAULTS="$(dirname "$0")/../claude_prompts/codex.env"
+if [ -f "$DEFAULTS" ]; then
+  [ -z "${CODEX_MODEL:-}" ] && CODEX_MODEL="$(sed -n 's/^CODEX_MODEL=//p' "$DEFAULTS")"
+  [ -z "${CODEX_EFFORT:-}" ] && CODEX_EFFORT="$(sed -n 's/^CODEX_EFFORT=//p' "$DEFAULTS")"
+fi
 
 wait_job() {
   local id="$1" status
@@ -25,6 +31,8 @@ case "${1:-}" in
   run)
     brief="$2"; extra=()
     [ "${3:-}" = "--resume" ] && extra=(--resume-last)
+    [ -n "${CODEX_MODEL:-}" ] && extra+=(--model "$CODEX_MODEL")
+    [ -n "${CODEX_EFFORT:-}" ] && extra+=(--effort "$CODEX_EFFORT")
     id=$(node "$COMPANION" task --background --write "${extra[@]}" --json "$(cat "$brief")" \
          | python3 -c 'import json,sys; print(json.load(sys.stdin)["jobId"])') || exit 4
     wait_job "$id" ;;

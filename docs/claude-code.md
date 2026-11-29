@@ -45,6 +45,15 @@ bash scripts/daily_entry.sh
 
 `codex_delegate.sh` 默认从 `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/cache/openai-codex/codex/` 查找 companion，可用 `CODEX_COMPANION` 覆盖。`run BRIEF` 返回 JOB/STATUS，`wait JOB` 继续查询，`run BRIEF --resume` 仅适合明确要接续上一个任务时使用。长任务按当前宿主支持的等待方式处理，不通过新模型会话轮询。
 
+## 控制 Codex 开销
+
+Codex 按请求计费，每次请求都重新计入整段上下文；一个长制作任务可达上百次请求。实测经验：
+
+- 来源巡查（`scripts/stage0_patrol.sh`）和审阅包（`scripts/make_review_pack.py`）由脚本完成，不经模型。
+- 任务书自足、强制复用现有渲染脚本、避免轮询，返工不用 `--resume`。
+- 用 `CODEX_MODEL` / `CODEX_EFFORT`（环境变量，或复制 `claude_prompts/codex.env.example` 为被忽略的 `codex.env`）给本流程单独指定较便宜的编码模型，不影响你在 Codex 中的默认配置。
+- `python3 scripts/run_usage.py qa/<run>` 汇总一次运行的 Claude 费用与 Codex token。
+
 ## 环境排查
 
 - Python 与本地运行时扩展的 ABI 必须匹配。若 cffi/NumPy 导入失败，检查解释器版本；`PYTHONPATH=.runtime` 不能修复二进制 ABI 冲突。不要假定系统 Python 的版本。

@@ -45,3 +45,6 @@ __pycache__/
 # Local host instructions and formula render caches
 /claude_prompts/daily_run_brief.md
 .math-cache/
+
+# Local Codex model defaults for codex_delegate.sh
+/claude_prompts/codex.env

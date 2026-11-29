@@ -6,7 +6,7 @@
 
 1. 若存在 `{{RUN_DIR}}/run_brief.md`，先读：它是本次运行的特别约定（如试跑、指定论文、禁止写入的路径），在宿主权限与上级指令范围内优先适用。
 2. 若存在，读取上一级 `AGENTS.md`、`当前上下文.md`；本库 `docs/claude-code.md`（阅读环境排查与 Codex 分工）、`WORKFLOW.md`、`pipeline_prompt.md`、`reading_profile.md`、若存在的 `presentation_guidelines.md`、`ANIMATION_GUIDE.md`、`AUDIO_GUIDE.md`、`NOTES_GUIDE.md`、`INTERESTS.md` 与 `python3 interest_inbox.py list`、`feedback/` 最近记录。每篇当前成果以 `metadata.json` 的 artifacts 路径为准，根目录 `video.mp4` 可能不是最新版。
-3. 若有 `{{RUN_DIR}}/codex-reports/00-*.md`（B 段之前 Codex 做的来源巡查），读它。
+3. 读 `{{RUN_DIR}}/codex-reports/00-patrol.md`（脚本完成的来源巡查与 shortlist）。按 WORKFLOW 调整 `prototype_v2/research_queries.json`（最多 4 条）供**下一天**巡查使用，不必重跑 prepare.py。
 
 ## 2. 选文与取文献
 
@@ -28,12 +28,18 @@
 
 ## 4. 排好 B 段队列
 
-在 `{{RUN_DIR}}/codex-queue/` 写自包含任务书，文件名两位数编号、按执行顺序（B 段只跑 10–89 号）。每份写清：目标、输入文件、要 Codex 自己去读的规范文件、产出路径、验收标准，并要求报告写到 `{{RUN_DIR}}/codex-reports/<同名>.md`。至少包括：
+**Codex 按请求计费，每次请求都会重新计入整段上下文**，任务书必须帮它少走弯路：
+- 任务书自足：把要遵守的规则摘要直接写进任务书（尺寸、响度、G1–G5、lint、文件路径），**不要让它通读** WORKFLOW、pipeline_prompt、docs 等长文档；确需参考只点名具体小节。
+- 必须用现有脚本：`scripts/render_explained_animation.py`（含 layout_lint 与响度处理）、`scripts/normalize_video_audio.py`、`scripts/render_notes.py`、`paper_library.py`、`scripts/import_zotero.py`。**禁止另写渲染器、审计脚本或一次性 QA 脚本**。
+- 少轮询、少重读：长任务一次性后台运行后等待完成，不要每隔几十秒查看；同一文件不要反复分段读取。
+- 报告 ≤ 40 行。
+
+在 `{{RUN_DIR}}/codex-queue/` 写自包含任务书，文件名两位数编号、按执行顺序（B 段只跑 10–79 号）。每份写清：目标、输入文件、要 Codex 自己去读的规范文件、产出路径、验收标准，并要求报告写到 `{{RUN_DIR}}/codex-reports/<同名>.md`。至少包括：
 
 - `10-media.md`：分两步。**第 1 步门槛**：先合成全片配音并测时长；超过 14.8 分钟就停下、在报告中写明实测时长与超出量，不得用超过 +5% 的加速掩盖（此时不做动画）。**第 2 步实现**：写明要求 Codex 遵守 `ANIMATION_GUIDE.md` 的“首稿硬性要求 G1–G5”，并对你点名的薄弱场景逐个给出对象与动作要求。其余：字幕与时间线；按分镜实现动画（分段渲染）；**layout_lint 必须零错误**；公式用渲染器的 LaTeX 公式对象；术语读音审计（英文缩写、希腊字母、公式朗读的断句）；终版 2560×1440 编码；按 AUDIO_GUIDE 响度（−14 LUFS）处理并复测编码后整片。
 - `20-deck.md`：按 ppt-spec 生成 PPT，finalizer 通过，LibreOffice 逐页渲染。
 - `30-html-archive.md`：笔记/背景/理解题 HTML、index.html、metadata、Zotero（按 run_brief 或 WORKFLOW 决定只读还是写入）、rebuild/validate。
-- `80-review-pack.md`：把审阅材料放进 `{{RUN_DIR}}/review-pack/` 并写 `README.md` 索引：动画联系表（每场景 2–3 帧，最多 3 张图）、最密集画面的 1:1 裁切（最多 6 张）、你在 handoff 里点名的关键触发时刻前后帧（最多 8 对）、PPT 逐页缩略联系表、layout_lint 报告摘要、编码后响度与真峰值、各任务未完成项。所有图宽不超过 2000 px。
+- 审阅包由脚本 `scripts/make_review_pack.py` 在 B 段后自动生成（不经模型）。你写 `{{RUN_DIR}}/review_times.json`：`{"paper_dir": "papers/<id>", "key_times": [{"t": 秒, "label": "场景+要看什么"}]（≤8，按旁白时间估计，C 段会以实际时间线核对）, "dense_times": [...]（≤6，最密集画面）}`。
 
 ## 5. 交接与记录
 
