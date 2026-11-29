@@ -108,6 +108,15 @@ def main():
         f.write(f'- {lint_line}\n- {audio_line}\n')
         if os.path.exists(video):
             f.write(f"- 时间线时长：{tl.get('duration_seconds', 0):.1f} s，场景 {len(scenes)} 个\n")
+            f.write('\n## 每场景旁白密度（上限 4.2 字/秒，见 ANIMATION_GUIDE P2）\n\n| 场景 | 时长 s | 字数 | 字/秒 | 最长停顿 s |\n|---|---|---|---|---|\n')
+            total = 0
+            for s in scenes:
+                segs = s.get('segments', [])
+                n = sum(len(''.join(g.get('text', '').split())) for g in segs); total += n
+                rate = n / s['duration'] if s.get('duration') else 0
+                gap = max((g.get('pause_after_ms', 0) for g in segs), default=0) / 1000
+                f.write(f"| {s['id']} | {s['duration']:.1f} | {n} | {rate:.2f}{' **超**' if rate > 4.2 else ''} | {gap:.2f} |\n")
+            f.write(f'\n全片 {total} 字（目标 3800–4500）。\n')
         f.write('\n## 文件\n\n' + ''.join(f'- `{os.path.basename(p)}`\n' for p in made))
     print(f'review pack: {len(made)} images, {len(notes)} notes -> {out}')
 
